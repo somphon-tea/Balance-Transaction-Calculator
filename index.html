@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บันทึกและคำนวณค่าใช้จ่ายทริป (Travel Splitter)</title>
+    <!--นำเข้า Font สไตล์โมเดิร์น -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #f4f6f9;
+            --bg-card: #ffffff;
+            --primary: #b39ddb; /* พาสเทลม่วง */
+            --primary-hover: #9575cd;
+            --secondary: #a5d6a7; /* พาสเทลเขียว */
+            --secondary-hover: #81c784;
+            --accent: #ffcc80; /* พาสเทลส้ม */
+            --danger: #ef9a9a; /* พาสเทลแดง */
+            --danger-hover: #e57373;
+            --text-main: #4a4a4a;
+            --text-muted: #7a7a7a;
+            --line-color: #06c755; /* สีแอป LINE */
+            --excel-color: #107c41; /* สีแอป Excel */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Kanit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #e8eaf6, #e8f5e9);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        header h1 {
+            color: #5e35b1;
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Layout Grid */
+        .app-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 992px) {
+            .app-grid {
+                grid-template-columns: 1.2fr 1.8fr;
+            }
+            .full-width-column {
+                grid-column: span 2;
+            }
+        }
+
+        /* Card Styles */
+        .card {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.02);
+            border: 1px solid rgba(0,0,0,0.03);
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #424242;
+            border-bottom: 2px solid #f1f1f1;
+            padding-bottom: 8px;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background-color: #fafafa;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(179, 157, 219, 0.3);
+        }
+
+        /* Button Styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+            width: 100%;
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        
+        .btn-secondary { background-color: var(--secondary); color: #2e7d32; }
+        .btn-secondary:hover { background-color: var(--secondary-hover); }
+
+        .btn-danger { background-color: var(--danger); color: #c62828; padding: 6px 12px; font-size: 0.85rem; width: auto;}
+        .btn-danger:hover { background-color: var(--danger-hover); }
+
+        .btn-line { background-color: var(--line-color); color: white; }
+        .btn-line:hover { opacity: 0.9; }
+
+        .btn-excel { background-color: var(--excel-color); color: white; }
+        .btn-excel:hover { opacity: 0.9; }
+
+        .action-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* List Items Display */
+        .item-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .family-badge-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .member-badge {
+            background-color: #f0f0f7;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #555;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background-color: #fdfdfd;
+            border: 1px solid #f0f0f0;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        /* Table & Lists */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #edf2f7;
+        }
+
+        th {
+            background-color: #f8fafc;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        /* Settlement Box */
+        .settlement-box {
+            background-color: #f3e5f5;
+            border-left: 5px solid var(--primary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .badge-mode {
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .bg-person { background-color: #e3f2fd; color: #0d47a1; }
+        .bg-family { background-color: #e8f5e9; color: #1b5e20; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📊 Trip Expense Splitter</h1>
+        <p>ระบบคำนวณและหักล้างค่าใช้จ่ายระหว่างบุคคลและครอบครัว (สไตล์พาสเทล)</p>
+    </header>
+
+    <div class="app-grid">
+        <!-- ฝั่งซ้าย: จัดการสมาชิก และ ครอบครัว -->
+        <div class="left-column">
+            <div class="card">
+                <h2>🏠 เพิ่มครอบครัวและสมาชิก</h2>
+                <div class="form-group">
+                    <label>ชื่อครอบครัว/กลุ่ม</label>
+                    <input type="text" id="familyName" class="form-control" placeholder="เช่น ครอบครัว A, ทีมกรุงเทพ">
+                </div>
+                <div class="form-group">
+                    <label>รายชื่อสมาชิก (ใช้จุลภาค , คั่นกรณีมีหลายคน)</label>
+                    <input type="text" id="memberNames" class="form-control" placeholder="เช่น สมชาย, สมหญิง, มะลิ">
+                </div>
+                <button class="btn btn-primary" onclick="addFamily()">＋ เพิ่มครอบครัว</button>
+
+                <ul id="familyList" class="item-list">
+                    <!-- รายชื่อครอบครัวจะแสดงที่นี่ -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- ฝั่งขวา: เพิ่มค่าใช้จ่ายที่เกิดขึ้นจริง -->
+        <div class="right-column">
+            <div class="card">
+                <h2>💰 บันทึกค่าใช้จ่ายใหม่</h2>
+                <div class="form-group">
+                    <label>ชื่อรายการ/กิจกรรม</label>
+                    <input type="text" id="expenseTitle" class="form-control" placeholder="เช่น ค่าที่พัก, ค่าน้ำมัน, ค่าอาหารเย็น">
+                </div>
+                <div class="form-group">
+                    <label>จำนวนเงิน (บาท)</label>
+                    <input type="number" id="expenseAmount" class="form-control" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label>ใครเป็นคนสำรองจ่าย?</label>
+                    <select id="expensePayer" class="form-control">
+                        <option value="">-- กรุณาเลือกผู้จ่ายเงิน --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>รูปแบบการหารค่าใช้จ่าย</label>
+                    <select id="expenseSplitMode" class="form-control">
+                        <option value="person">หารตามจำนวนคนทั้งหมด (เท่ากันทุกคน)</option>
+                        <option value="family">หารเท่ากันตามจำนวนครอบครัว</option>
+                    </select>
+                </div>
+                <button class="btn btn-secondary" onclick="addExpense()">📝 บันทึกค่าใช้จ่าย</button>
+            </div>
+        </div>
+
+        <!-- แถวด้านล่าง: แสดงตารางสรุป และ ผลการคำนวณหักหนี้ -->
+        <div class="full-width-column card">
+            <h2>📑 รายการค่าใช้จ่ายทั้งหมด</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รายการ</th>
+                            <th>จำนวนเงิน</th>
+                            <th>ผู้สำรองจ่าย</th>
+                            <th>รูปแบบการหาร</th>
+                            <th>จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseTableBody">
+                        <!-- รายการใช้จ่ายจะแสดงที่นี่ -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="full-width-column card" style="background-color: #fafafa;">
+            <h2>🔄 สรุปยอดการหักล้างบัญชี (ใครต้องโอนให้ใคร)</h2>
+            <div id="settlementResults">
+                <p style="color: var(--text-muted); text-align: center; padding: 20px;">ยังไม่มีข้อมูลการคำนวณ กรุณาเพิ่มสมาชิกและค่าใช้จ่าย</p>
+            </div>
+            
+            <div class="action-group">
+                <button class="btn btn-line" onclick="sendToLine()">💬 ส่งข้อความสรุปเข้า LINE</button>
+                <button class="btn btn-excel" onclick="exportToCSV()">📊 ดาวน์โหลดไฟล์ Excel (CSV)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // สเตตัสเริ่มต้นของแอปพลิเคชัน (โหลดค่าจาก localStorage ถ้ามี)
+    let appState = JSON.parse(localStorage.getItem('tripSplitterState')) || {
+        families: [],
+        expenses: []
+    };
+
+    // บันทึกสถานะปัจจุบันลง localStorage
+    function saveState() {
+        localStorage.setItem('tripSplitterState', JSON.stringify(appState));
+        renderAll();
+    }
+
+    // ฟังก์ชันเพิ่มครอบครัว
+    function addFamily() {
+        const nameInput = document.getElementById('familyName');
+        const membersInput = document.getElementById('memberNames');
+        
+        const familyName = nameInput.value.trim();
+        if (!familyName) return alert('กรุณากรอกชื่อครอบครัว');
+
+        // แยกรายชื่อสมาชิกด้วยเครื่องหมายจุลภาค (Comma)
+        const members = membersInput.value.split(',')
+            .map(m => m.trim())
+            .filter(m => m.length > 0);
+
+        if (members.length === 0) return alert('กรุณากรอกรายชื่อสมาชิกอย่างน้อย 1 คน');
+
+        const newFamily = {
+            id: 'fam_' + Date.now(),
+            name: familyName,
+            members: members
+        };
+
+        appState.families.push(newFamily);
+        nameInput.value = '';
+        membersInput.value = '';
+        saveState();
+    }
+
+    // ฟังก์ชันลบครอบครัว
+    function deleteFamily(id) {
+        if (confirm('คุณแน่ใจหรือไม่ที่จะลบครอบครัวนี้? รายการค่าใช้จ่ายที่เกี่ยวข้องอาจคำนวณคลาดเคลื่อน')) {
+            appState.families = appState.families.filter(f => f.id !== id);
+            saveState();
+        }
+    }
+
+    // ฟังก์ชันเพิ่มค่าใช้จ่าย
+    function addExpense() {
+        const titleInput = document.getElementById('expenseTitle');
+        const amountInput = document.getElementById('expenseAmount');
+        const payerInput = document.getElementById('expensePayer');
+        const splitModeInput = document.getElementById('expenseSplitMode');
+
+        const title = titleInput.value.trim();
+        const amount = parseFloat(amountInput.value);
+        const payer = payerInput.value;
+        const splitMode = splitModeInput.value;
+
+        if (!title || isNaN(amount) || amount <= 0 || !payer) {
+            return alert('กรุณากรอกข้อมูลค่าใช้จ่ายให้ครบถ้วนและถูกต้อง');
+        }
+
+        const newExpense = {
+            id: 'exp_' + Date.now(),
+            title: title,
+            amount: amount,
+            payer: payer,
+            splitMode: splitMode
+        };
+
+        appState.expenses.push(newExpense);
+        titleInput.value = '';
+        amountInput.value = '';
+        payerInput.selectedIndex = 0;
+        saveState();
+    }
+
+    // ฟังก์ชันลบคลิปค่าใช้จ่าย
+    function deleteExpense(id) {
+        appState.expenses = appState.expenses.filter(e => e.id !== id);
+        saveState();
+    }
+
+    // ฟังก์ชันอัปเดตตัวเลือกผู้สำรองจ่ายเงินใน Dropdown
+    function updatePayerDropdown() {
+        const dropdown = document.getElementById('expensePayer');
+        // เก็บค่าที่เคยเลือกไว้ชั่วคราว
+        const currentValue = dropdown.value;
+        
+        dropdown.innerHTML = '<option value="">-- กรุณาเลือกผู้จ่ายเงิน --</option>';
+        
+        appState.families.forEach(fam => {
+            fam.members.forEach(member => {
+                const opt = document.createElement('option');
+                opt.value = member;
+                opt.textContent = `${member} (${fam.name})`;
+                dropdown.appendChild(opt);
+            });
+        });
+
+        // คืนค่าที่เลือกไว้หากสมาชิกนั้นยังคงอยู่
+        dropdown.value = currentValue;
+    }
+
+    // อัลกอริทึมหักล้างบัญชีสำคัญ (Core Engine)
+    function calculateSettlement() {
+        if (appState.families.length === 0 || appState.expenses.length === 0) {
+            return [];
+        }
+
+        // 1. รวบรวมสมาชิกทั้งหมดและเตรียมกระเป๋าเงิน Balance เป็น 0
+        let balances = {}; // { "ชื่อคน": ยอดสุทธิ }
+        let allMembers = [];
+        let memberToFamilyMap = {}; // เพื่อช่วยหาว่าใครอยู่ครอบครัวไหน
+
+        appState.families.forEach(fam => {
+            fam.members.forEach(m => {
+                balances[m] = 0;
+                allMembers.push(m);
+                memberToFamilyMap[m] = fam.id;
+            });
+        });
+
+        if (allMembers.length === 0) return [];
+
+        // 2. คำนวณยอดได้-เสีย จากทุกลิสต์ค่าใช้จ่าย
+        appState.expenses.forEach(exp => {
+            const payer = exp.payer;
+            const amount = exp.amount;
+
+            // บวกรวมเครดิตให้กับคนที่ออกเงินไปก่อน
+            if (balances[payer] !== undefined) {
+                balances[payer] += amount;
+            }
+
+            if (exp.splitMode === 'person') {
+                // เคสที่ 1: หารเท่ารายบุคคลทุกคน
+                const sharePerPerson = amount / allMembers.length;
+                allMembers.forEach(m => {
+                    balances[m] -= sharePerPerson;
+                });
+            } else if (exp.splitMode === 'family') {
+                // เคสที่ 2: หารเท่ากันตามสัดส่วนครอบครัว
+                const totalFamiliesCount = appState.families.length;
+                const sharePerFamily = amount / totalFamiliesCount;
+
+                appState.families.forEach(fam => {
+                    // นำยอดหนี้ของครอบครัวมาหารเฉลี่ยตกรายคนในครอบครัวนั้นๆ
+                    const sharePerMemberInFamily = sharePerFamily / fam.members.length;
+                    fam.members.forEach(m => {
+                        balances[m] -= sharePerMemberInFamily;
+                    });
+                });
+            }
+        });
+
+        // 3. แยกกลุ่ม "ลูกหนี้" (ติดลบ) และ "เจ้าหนี้" (เป็นบวก)
+        let debtors = [];
+        let creditors = [];
+
+        for (let name in balances) {
+            let bal = balances[name];
+            // ใช้ความละเอียดทศนิยมเพื่อแก้ปัญหาเลขปัดเศษคอมพิวเตอร์
+            if (bal < -0.01) {
+                debtors.push({ name: name, amount: Math.abs(bal) });
+            } else if (bal > 0.01) {
+                creditors.push({ name: name, amount: bal });
+            }
+        }
+
+        // 4. ทำการหักล้างหนี้สไตล์จับคู่ที่เหมาะสมที่สุด (Greedy Algorithm)
+        let transactions = [];
+        let dIdx = 0;
+        let cIdx = 0;
+
+        // เรียงลำดับเพื่อให้ตัดยอดคนติดเยอะ/คนได้เยอะที่สุดก่อน ลดจำนวนสลิปการโอน
+        debtors.sort((a, b) => b.amount - a.amount);
+        creditors.sort((a, b) => b.amount - a.amount);
+
+        while (dIdx < debtors.length && cIdx < creditors.length) {
+            let debtor = debtors[dIdx];
+            let creditor = creditors[cIdx];
+
+            // หาจุดจ่ายสูงสุดที่หักกันได้ในรอบนั้น
+            let settlementAmount = Math.min(debtor.amount, creditor.amount);
+
+            transactions.push({
+                from: debtor.name,
+                to: creditor.name,
+                amount: settlementAmount
+            });
+
+            debtor.amount -= settlementAmount;
+            creditor.amount -= settlementAmount;
+
+            if (debtor.amount < 0.01) dIdx++;
+            if (creditor.amount < 0.01) cIdx++;
+        }
+
+        return transactions;
+    }
+
+    // ฟังก์ชันสร้างข้อความแชร์ไปช่องทางไลน์ (LINE Format)
+    function generateSummaryText() {
+        if (appState.expenses.length === 0) return "ไม่มีข้อมูลค่าใช้จ่าย";
+        
+        let text = "📊 [สรุปยอดแชร์ค่าใช้จ่ายทริป]\n\n";
+        
+        text += "💰 รายการใช้จ่ายทั้งหมด:\n";
+        appState.expenses.forEach((e, idx) => {
+            const modeText = e.splitMode === 'person' ? 'หารรายบุคคล' : 'หารรายครอบครัว';
+            text += `${idx+1}. ${e.title}: ${e.amount.toLocaleString()} บาท (โดย ${e.payer} - ${modeText})\n`;
+        });
+
+        text += "\n🔄 รายการโอนเงินคืนเงินระหว่างกัน:\n";
+        const txs = calculateSettlement();
+        if (txs.length === 0) {
+            text += "เคลียร์ยอดลงตัวพอดี ไม่มีใครติดค้างกัน 🎉\n";
+        } else {
+            txs.forEach(t => {
+                text += `📱 ให้ [ ${t.from} ] โอนให้ -> [ ${t.to} ] = ยอดเงิน ${t.amount.toFixed(2)} บาท\n`;
+            });
+        }
+        return text;
+    }
+
+    // สั่งเปิดแอปพลิเคชัน LINE พร้อมส่งข้อความสรุป
+    function sendToLine() {
+        const msg = generateSummaryText();
+        const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(msg)}`;
+        window.open(lineUrl, '_blank');
+    }
+
+    // ฟังก์ชันแปลงข้อมูลในระบบออกมาเป็นไฟล์ Excel CSV และสั่งดาวน์โหลดอัตโนมัติ
+    function exportToCSV() {
+        if (appState.expenses.length === 0) return alert('ไม่มีข้อมูลค่าใช้จ่ายที่จะส่งออก');
+
+        // ใส่ส่วนหัว UTF-8 BOM เพื่อให้เปิดโปรแกรม Excel แล้วภาษาไทยไม่กลายเป็นต่างดาว
+        let csvContent = "\uFEFF";
+        csvContent += "ประเภทข้อมูล,ชื่อรายการ/ชื่อกลุ่ม,จำนวนเงิน/สมาชิก,คนสำรองจ่าย,โหมดการหาร\n";
+
+        // เขียนส่วนกลุ่มครอบครัวลงไฟล์
+        appState.families.forEach(f => {
+            csvContent += `ข้อมูลครอบครัว,${f.name},"${f.members.join(', ')}",-,- \n`;
+        });
+
+        // เขียนส่วนค่าใช้จ่ายลงไฟล์
+        appState.expenses.forEach(e => {
+            const modeStr = e.splitMode === 'person' ? 'หารเท่ารายคน' : 'หารเท่าครอบครัว';
+            csvContent += `รายการจ่าย,${e.title},${e.amount},${e.payer},${modeStr}\n`;
+        });
+
+        // สรุปยอดเคลียร์หนี้ท้ายไฟล์
+        csvContent += `\nสรุปค่ายกยอดโอนระหว่างกัน\n`;
+        const txs = calculateSettlement();
+        txs.forEach(t => {
+            csvContent += `,-,${t.from} โอนให้ ${t.to}, ยอดเงิน ,${t.amount.toFixed(2)} บาท\n`;
+        });
+
+        // สร้างลิงก์หลอกๆ บนเบราว์เซอร์เพื่อกระตุ้นให้กดดาวน์โหลดไฟล์
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Trip_Expense_Summary_${new Date().toISOString().slice(0,10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // แสดงผลข้อมูลใหม่ทั้งหมดไปยังหน้าจอผู้ใช้ (UI Rendering)
+    function renderAll() {
+        updatePayerDropdown();
+
+        // 1. เรนเดอร์ฝั่งรายการครอบครัว
+        const famList = document.getElementById('familyList');
+        famList.innerHTML = '';
+        appState.families.forEach(fam => {
+            const li = document.createElement('li');
+            li.className = 'list-item';
+            
+            let badgesHtml = fam.members.map(m => `<span class="member-badge">${m}</span>`).join('');
+            
+            li.innerHTML = `
+                <div>
+                    <strong>${fam.name}</strong> (${fam.members.length} คน)
+                    <div class="family-badge-container">${badgesHtml}</div>
+                </div>
+                <button class="btn btn-danger" onclick="deleteFamily('${fam.id}')">ลบ</button>
+            `;
+            famList.appendChild(li);
+        });
+
+        // 2. เรนเดอร์ฝั่งรายการบันทึกค่าใช้จ่าย
+        const tableBody = document.getElementById('expenseTableBody');
+        tableBody.innerHTML = '';
+        appState.expenses.forEach(exp => {
+            const tr = document.createElement('tr');
+            const badgeClass = exp.splitMode === 'person' ? 'bg-person' : 'bg-family';
+            const badgeText = exp.splitMode === 'person' ? 'รายคน' : 'รายครอบครัว';
+            
+            tr.innerHTML = `
+                <td><strong>${exp.title}</strong></td>
+                <td>${exp.amount.toLocaleString(undefined, {minimumFractionDigits: 2})} บาท</td>
+                <td><span class="member-badge">${exp.payer}</span></td>
+                <td><span class="badge-mode ${badgeClass}">${badgeText}</span></td>
+                <td><button class="btn btn-danger" onclick="deleteExpense('${exp.id}')">ลบ</button></td>
+            `;
+            tableBody.appendChild(tr);
+        });
+
+        // 3. เรนเดอร์ช่องแสดงการคำนวณหักหนี้
+        const settlementDiv = document.getElementById('settlementResults');
+        const transactions = calculateSettlement();
+
+        if (appState.expenses.length === 0) {
+            settlementDiv.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 20px;">ยังไม่มีข้อมูลการคำนวณ กรุณาเพิ่มสมาชิกและค่าใช้จ่าย</p>';
+        } else if (transactions.length === 0) {
+            settlementDiv.innerHTML = '<div class="settlement-box" style="background-color: #e8f5e9; border-color: var(--secondary)"><strong>🎉 ยอดลงตัวพอดี!</strong> ทุกคนแชร์จ่ายเงินเรียบร้อยอย่างเท่าเทียม ไม่มีใครค้างกัน</div>';
+        } else {
+            settlementDiv.innerHTML = '';
+            transactions.forEach(t => {
+                const box = document.createElement('div');
+                box.className = 'settlement-box';
+                box.innerHTML = `💵 คนชื่อ <strong>${t.from}</strong> ต้องโอนเงินให้ ➡️ <strong>${t.to}</strong> เป็นจำนวนเงิน <strong style="color:#5e35b1;">${t.amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits:2})}</strong> บาท`;
+                settlementDiv.appendChild(box);
+            });
+        }
+    }
+
+    // สั่งให้ตัวแอปทำงานทันทีเมื่อเปิดเบราว์เซอร์ครั้งแรก
+    window.onload = function() {
+        renderAll();
+    };
+</script>
+
+</body>
+</html>
